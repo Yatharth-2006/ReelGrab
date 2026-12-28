@@ -1,0 +1,9 @@
+build/
+*.apk
+!releases/*.apk
+*.dex
+*.class
+*.keystore
+__pycache__/
+*.pyc
+.DS_Store
