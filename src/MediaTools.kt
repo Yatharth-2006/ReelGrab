@@ -555,6 +555,10 @@ object VideoCompressor {
                 // Decimal MB (1,000,000) with 10% container + VBR overshoot safety margin
                 val budgetBytes = config.targetMb.coerceAtLeast(0.5f) * 1_000_000.0 * 0.90
                 val totalTargetBps = (budgetBytes * 8.0) / activeDurationSec
+                if (totalTargetBps - audioBitrateBps < 180_000) {
+                    val minMb = kotlin.math.ceil((180_000 + audioBitrateBps) * activeDurationSec / 7_200_000.0)
+                    throw IOException("Target too small for this length. Use at least ${formatMbValue(minMb.toFloat())} MB or turn off audio.")
+                }
                 val videoBps = (totalTargetBps - audioBitrateBps).toInt().coerceAtLeast(180_000)
                 // Auto-downscale if implied BPP is too low for crisp visual quality
                 var bpp = videoBps.toDouble() / (outW.toDouble() * outH.toDouble() * targetFps.toDouble())
@@ -609,6 +613,7 @@ object VideoCompressor {
 
             outputSurface = OutputSurface()
             decoder = MediaCodec.createDecoderByType(inMime)
+            inVideoFormat.setInteger("rotation-degrees", 0)
             decoder.configure(inVideoFormat, outputSurface.surface, null, 0)
             decoder.start()
 
@@ -878,6 +883,8 @@ object VideoSplitter {
 
                 val scanBuf = ByteBuffer.allocate(1 shl 20)
                 var segStartUs = -1L
+                var cutPtsUs = -1L
+                var cutBytes = 0L
                 var segVideoBytes = 0L
                 var lastPtsUs = 0L
 
@@ -894,7 +901,7 @@ object VideoSplitter {
                     val estTotalBytes = segVideoBytes + estAudioBytes
 
                     val shouldCut = isSync && segDurUs >= 1_000_000L && when (config.mode) {
-                        SplitMode.BY_SIZE_MB -> estTotalBytes >= targetSizeBytes
+                        SplitMode.BY_SIZE_MB -> false
                         SplitMode.BY_DURATION_SEC -> segDurUs >= targetDurUs
                         SplitMode.BY_PARTS -> segDurUs >= targetDurUs && ranges.size < config.partCount - 1
                         SplitMode.TRIM_RANGE -> false
@@ -904,6 +911,13 @@ object VideoSplitter {
                         ranges.add(segStartUs to pts)
                         segStartUs = pts
                         segVideoBytes = 0L
+                    }
+                    // Size mode: cut at the last keyframe BEFORE the cap is crossed
+                    if (config.mode == SplitMode.BY_SIZE_MB) {
+                        if (isSync && pts > segStartUs) { cutPtsUs = pts; cutBytes = segVideoBytes }
+                        if (estTotalBytes + n > targetSizeBytes && cutPtsUs > segStartUs) {
+                            ranges.add(segStartUs to cutPtsUs); segStartUs = cutPtsUs; segVideoBytes -= cutBytes
+                        }
                     }
                     segVideoBytes += n
                     lastPtsUs = pts
@@ -947,7 +961,7 @@ object VideoSplitter {
                             if (n < 0) break
                             val pts = vExtractor.sampleTime
                             if (pts >= endUs && vCount > 0) break
-                            if (pts >= startUs - 100_000L) {
+                            run {
                                 if (basePtsUs < 0L) basePtsUs = pts
                                 val flags = if ((vExtractor.sampleFlags and MediaExtractor.SAMPLE_FLAG_SYNC) != 0) {
                                     MediaCodec.BUFFER_FLAG_KEY_FRAME

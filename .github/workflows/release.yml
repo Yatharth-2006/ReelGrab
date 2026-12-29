@@ -1,0 +1,33 @@
+name: Release APK
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - name: Build, sign and publish
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Without your key, build.sh would make a new one and break updates.
+          test -n "$KEYSTORE_B64" || { echo "Add the KEYSTORE_B64 secret"; exit 1; }
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0"
+          export TOOLCHAIN="$RUNNER_TEMP/tc"
+          mkdir -p "$TOOLCHAIN"
+          echo "$KEYSTORE_B64" | base64 -d > "$TOOLCHAIN/debug.keystore"
+          curl -sSfL -o k.zip https://github.com/JetBrains/kotlin/releases/download/v2.1.0/kotlin-compiler-2.1.0.zip
+          unzip -q k.zip -d "$TOOLCHAIN"
+          BT="$ANDROID_HOME/build-tools/34.0.0"
+          export PATH="$BT:$PATH" R8_JAR="$BT/lib/d8.jar" ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
+          sh build.sh
+          # Stop if this is not the key that signed 3.4.
+          apksigner verify --print-certs build/ReelGrab.apk | grep -q 696c573f4eac9ac01bbc7d3a570971becff393900098f758af91dcf5f046efc7 || { echo "Wrong signing key"; exit 1; }
+          cp build/ReelGrab.apk "ReelGrab-$GITHUB_REF_NAME.apk"
+          gh release create "$GITHUB_REF_NAME" "ReelGrab-$GITHUB_REF_NAME.apk" --generate-notes --draft

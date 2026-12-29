@@ -2,7 +2,7 @@
 
 Most Instagram downloaders are pretty annoying to use. Ads everywhere, random trackers, extra permissions, and a pile of libraries just to fetch a file over HTTP. I wanted something small that opens fast, saves the file, and gets out of the way.
 
-This is ReelGrab 3.4 (`versionCode 14`). It's written in plain Kotlin with no Gradle and no third-party runtime dependencies; the whole APK is about 677 KB.
+This is ReelGrab 3.5 (`versionCode 15`). It's written in plain Kotlin with no Gradle and no third-party runtime dependencies; the whole APK is about 677 KB.
 
 ## Download
 
@@ -69,3 +69,6 @@ Instagram breaks logged-out scraping every so often. If links suddenly stop reso
 If you're installing over an older build signed with a different key, uninstall the old one first. (Android won't let you upgrade across signing keys.)
 
 Built by [Yatharth-2006](https://github.com/Yatharth-2006).
+
+## Privacy
+If the maintainer enables the usage counter, the app asks first. If you allow it, once a day it sends a random ID, app version and Android version. No links, usernames or clipboard text. The host's logs record IP addresses.
