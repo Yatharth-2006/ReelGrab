@@ -1,14 +1,17 @@
-# Usage counter (Google Cloud)
+# Usage counter (Google Cloud Starter Tier)
 
-Set a budget alert first. From this folder:
+Uses a named free-tier Firestore Enterprise database (`reelgrab-stats-db`, with client rules set to deny all reads/writes) and a Cloud Run service deployed with `--no-build` and `--max=1`.
 
-    gcloud firestore databases create --location=us-central1
-    gcloud run deploy reelgrab-stats --source . --function app --base-image python312 \
-      --region us-central1 --allow-unauthenticated --max-instances 1 \
-      --set-env-vars STATS_KEY=CHOOSE_A_LONG_SECRET
+`GET` requests require the private `X-Key` header. Cloud Run stores only the SHA-256 hash (`STATS_KEY_HASH`) instead of the plaintext key, and returns:
 
-Paste the service URL into `PING_URL` in `src/Analytics.kt`. Read your numbers with:
+```json
+{"installs": 0, "active_1d": 0, "active_30d": 0, "opens": 0}
+```
 
-    curl -H "X-Key: CHOOSE_A_LONG_SECRET" SERVICE_URL
+Read your numbers with:
 
-Numbers are approximate: anyone can send fake pings. Cloud Run request logs include IP addresses.
+```sh
+curl -H "X-Key: YOUR_STATS_KEY" SERVICE_URL
+```
+
+Numbers are approximate (anyone can send fake pings). Cloud Run request logs record IP addresses.

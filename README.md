@@ -4,7 +4,7 @@
 
 Most Instagram downloaders are pretty annoying to use. Ads everywhere, random trackers, extra permissions, and a pile of libraries just to fetch a file over HTTP. I wanted something small that opens fast, saves the file, and gets out of the way.
 
-This is ReelGrab 3.5 (`versionCode 15`). It's written in plain Kotlin with no Gradle and no third-party runtime dependencies; the whole APK is about 693 KB.
+This is ReelGrab 3.5 (`versionCode 16`). It's written in plain Kotlin with no Gradle and no third-party runtime dependencies; the whole APK is about 693 KB.
 
 ## Download
 
@@ -75,4 +75,4 @@ If you're installing over an older build signed with a different key, uninstall 
 Built by [Yatharth-2006](https://github.com/Yatharth-2006).
 
 ## Privacy
-The usage counter is off in this build, so the app sends nothing. If it's ever turned on later, the app asks first. If you allow it, once a day it sends a random ID, app version and Android version. No links, usernames or clipboard text. The host's logs record IP addresses.
+The usage counter is optional and asks first (`Allow` / `No thanks`), with an on/off switch on the main screen. If you allow it, opening ReelGrab sends a random ID, app version, Android version, and an open count so I can count installs, active users, and app opens. No time tracking, no login, no links, no usernames, and no clipboard text. Usage totals stay private. The host's request logs record IP addresses.
