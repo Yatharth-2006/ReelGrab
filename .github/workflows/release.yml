@@ -27,7 +27,7 @@ jobs:
           BT="$ANDROID_HOME/build-tools/34.0.0"
           export PATH="$BT:$PATH" R8_JAR="$BT/lib/d8.jar" ANDROID_JAR="$ANDROID_HOME/platforms/android-34/android.jar"
           sh build.sh
-          # Stop if this is not the key that signed 3.4.
-          apksigner verify --print-certs build/ReelGrab.apk | grep -q 696c573f4eac9ac01bbc7d3a570971becff393900098f758af91dcf5f046efc7 || { echo "Wrong signing key"; exit 1; }
+          # Stop if this is not the new release signing key.
+          apksigner verify --print-certs build/ReelGrab.apk | grep -q e54551c23f349daa7993e9f584524067a87b5a3f0275352226ee7267d2d2604a || { echo "Wrong signing key"; exit 1; }
           cp build/ReelGrab.apk "ReelGrab-$GITHUB_REF_NAME.apk"
           gh release create "$GITHUB_REF_NAME" "ReelGrab-$GITHUB_REF_NAME.apk" --generate-notes --draft

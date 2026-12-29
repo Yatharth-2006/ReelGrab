@@ -1,5 +1,7 @@
 # ReelGrab
 
+![Downloads](https://img.shields.io/github/downloads/Yatharth-2006/ReelGrab/total?label=downloads)
+
 Most Instagram downloaders are pretty annoying to use. Ads everywhere, random trackers, extra permissions, and a pile of libraries just to fetch a file over HTTP. I wanted something small that opens fast, saves the file, and gets out of the way.
 
 This is ReelGrab 3.5 (`versionCode 15`). It's written in plain Kotlin with no Gradle and no third-party runtime dependencies; the whole APK is about 677 KB.
@@ -11,6 +13,8 @@ If you just want to use it on Android 10 or newer:
 https://github.com/Yatharth-2006/ReelGrab/raw/v3.4/releases/ReelGrab-v3.4.apk
 
 The only permission it asks for is `INTERNET`.
+
+When moving from 3.4 to 3.5: the old signing key was lost, so 3.5 starts with a new key. Back up `Download/ReelGrab`, uninstall 3.4, then install 3.5. (Future updates signed with this new key will install right over 3.5.)
 
 ## What it does
 
@@ -71,4 +75,4 @@ If you're installing over an older build signed with a different key, uninstall 
 Built by [Yatharth-2006](https://github.com/Yatharth-2006).
 
 ## Privacy
-If the maintainer enables the usage counter, the app asks first. If you allow it, once a day it sends a random ID, app version and Android version. No links, usernames or clipboard text. The host's logs record IP addresses.
+The usage counter is off in this build, so the app sends nothing. If it's ever turned on later, the app asks first. If you allow it, once a day it sends a random ID, app version and Android version. No links, usernames or clipboard text. The host's logs record IP addresses.
