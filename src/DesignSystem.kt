@@ -34,28 +34,31 @@ import kotlin.math.sqrt
  * with generous whitespace, pure white elevated cards, and subtle tonal hierarchy.
  */
 object Palette {
-    const val SURFACE = 0xFFF8F9FA.toInt()
-    const val SURFACE_LOWEST = 0xFFFFFFFF.toInt()
-    const val SURFACE_LOW = 0xFFF3F6FC.toInt()
-    const val SURFACE_CONTAINER = 0xFFEDF2FA.toInt()
-    const val SURFACE_HIGH = 0xFFE7EEF8.toInt()
-    const val SURFACE_HIGHEST = 0xFFDFE7F4.toInt()
-    const val ON_SURFACE = 0xFF1F1F1F.toInt()
-    const val ON_SURFACE_VARIANT = 0xFF444746.toInt()
-    const val OUTLINE = 0xFF747775.toInt()
-    const val OUTLINE_VARIANT = 0xFFE0E3E7.toInt()
-    const val PRIMARY = 0xFF0B57D0.toInt()
-    const val ON_PRIMARY = 0xFFFFFFFF.toInt()
-    const val PRIMARY_CONTAINER = 0xFFD3E3FD.toInt()
-    const val ON_PRIMARY_CONTAINER = 0xFF041E49.toInt()
-    const val SECONDARY_CONTAINER = 0xFFC2E7FF.toInt()
-    const val ON_SECONDARY_CONTAINER = 0xFF001D35.toInt()
-    const val TERTIARY = 0xFF146C2E.toInt()
-    const val TERTIARY_CONTAINER = 0xFFC4EED0.toInt()
-    const val ON_TERTIARY_CONTAINER = 0xFF072711.toInt()
-    const val ERROR_CONTAINER = 0xFFF9DEDC.toInt()
-    const val ON_ERROR_CONTAINER = 0xFF410E0B.toInt()
-    const val RIPPLE = 0x1A0B57D0
+    private var dark = false
+    fun init(ctx: Context) { dark = (ctx.resources.configuration.uiMode and 0x30) == 0x20 }
+    private fun c(light: Long, night: Long) = (if (dark) night else light).toInt()
+    val SURFACE get() = c(0xFFF8F9FA, 0xFF101418)
+    val SURFACE_LOWEST get() = c(0xFFFFFFFF, 0xFF1A1F26)
+    val SURFACE_LOW get() = c(0xFFF3F6FC, 0xFF181C22)
+    val SURFACE_CONTAINER get() = c(0xFFEDF2FA, 0xFF22272F)
+    val SURFACE_HIGH get() = c(0xFFE7EEF8, 0xFF2A3038)
+    val SURFACE_HIGHEST get() = c(0xFFDFE7F4, 0xFF333A43)
+    val ON_SURFACE get() = c(0xFF1F1F1F, 0xFFE3E3E3)
+    val ON_SURFACE_VARIANT get() = c(0xFF444746, 0xFFC4C7C5)
+    val OUTLINE get() = c(0xFF747775, 0xFF8E918F)
+    val OUTLINE_VARIANT get() = c(0xFFE0E3E7, 0xFF333A43)
+    val PRIMARY get() = c(0xFF0B57D0, 0xFFA8C7FA)
+    val ON_PRIMARY get() = c(0xFFFFFFFF, 0xFF062E6F)
+    val PRIMARY_CONTAINER get() = c(0xFFD3E3FD, 0xFF0842A0)
+    val ON_PRIMARY_CONTAINER get() = c(0xFF041E49, 0xFFD3E3FD)
+    val SECONDARY_CONTAINER get() = c(0xFFC2E7FF, 0xFF004A77)
+    val ON_SECONDARY_CONTAINER get() = c(0xFF001D35, 0xFFC2E7FF)
+    val TERTIARY get() = c(0xFF146C2E, 0xFF6DD58C)
+    val TERTIARY_CONTAINER get() = c(0xFFC4EED0, 0xFF0F5223)
+    val ON_TERTIARY_CONTAINER get() = c(0xFF072711, 0xFFC4EED0)
+    val ERROR_CONTAINER get() = c(0xFFF9DEDC, 0xFF8C1D18)
+    val ON_ERROR_CONTAINER get() = c(0xFF410E0B, 0xFFF9DEDC)
+    val RIPPLE get() = c(0x1A0B57D0, 0x1FA8C7FA)
 }
 
 /**
@@ -419,7 +422,7 @@ object SurfaceKit {
             text = positiveLabel
             textSize = 14f
             typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
-            setTextColor(Color.WHITE)
+            setTextColor(Palette.ON_PRIMARY)
             gravity = Gravity.CENTER
             setPadding(dp(activity, 22), dp(activity, 11), dp(activity, 22), dp(activity, 11))
             minHeight = dp(activity, 44)

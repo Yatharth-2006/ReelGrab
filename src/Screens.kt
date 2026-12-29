@@ -43,6 +43,7 @@ class Extractor(
     private val ui = Handler(Looper.getMainLooper())
     private val cancelled = AtomicBoolean(false)
     private var finished = false
+    private var partial: JSONObject? = null
     private var web: WebView? = null
     private val script: String by lazy {
         try {
@@ -65,10 +66,11 @@ class Extractor(
             val item = fromPage(code)
             ui.post {
                 if (cancelled.get() || activity.isFinishing || activity.isDestroyed) return@post
-                if (item != null) {
+                if (item != null && !item.optBoolean("partial")) {
                     finished = true
                     callback(item, "")
                 } else {
+                    partial = item
                     browse()
                 }
             }
@@ -100,7 +102,7 @@ class Extractor(
             view.webViewClient = object : WebViewClient() {
                 override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
                     val host = r.url.host.orEmpty()
-                    return r.url.scheme != "https" || (!host.endsWith("instagram.com") && !host.endsWith("cdninstagram.com"))
+                    return r.url.scheme != "https" || listOf("instagram.com", "cdninstagram.com").none { host == it || host.endsWith(".$it") }
                 }
 
                 override fun shouldInterceptRequest(v: WebView, r: WebResourceRequest): WebResourceResponse? {
@@ -158,7 +160,7 @@ class Extractor(
         finished = true
         cleanupWebView()
         if (!activity.isFinishing && !activity.isDestroyed) {
-            callback(item, error)
+            callback(item ?: partial, error)
         }
     }
 }
@@ -176,6 +178,7 @@ class PlayerActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        Palette.init(this)
         val uri: Uri? = intent?.data
         if (uri == null) {
             Toast.makeText(this, "No media to play.", Toast.LENGTH_SHORT).show()

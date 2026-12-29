@@ -124,6 +124,7 @@ private fun fetchEmbedPage(code: String): JSONObject? {
             JSONObject().apply {
                 put("user", JSONObject().put("username", user))
                 put("caption", JSONObject().put("text", caption))
+                put("partial", videoUrl == null)
                 if (imgUrl != null) {
                     put("image_versions2", JSONObject().put("candidates", JSONArray().put(JSONObject().put("url", imgUrl))))
                 }
@@ -160,6 +161,8 @@ class Post(item: JSONObject) {
             ?: item.optJSONObject("owner")?.optString("username")
         )?.takeIf { it.matches(Regex("[\\w.]+")) } ?: "instagram"
 
+    private val coverOnly = item.optBoolean("partial")
+
     val caption: String = (
         item.optJSONObject("caption")?.optString("text")
             ?: item.optJSONObject("edge_media_to_caption")?.optJSONArray("edges")
@@ -184,6 +187,7 @@ class Post(item: JSONObject) {
     val videos: List<Pair<String, String>> get() = primary?.videos.orEmpty()
 
     val typeBadge: String get() = when {
+        coverOnly -> "COVER ONLY"
         isCarousel -> "CAROUSEL · ${slides.size}"
         videos.isNotEmpty() -> "REEL · ${videos.first().first}"
         cover.isNotEmpty() -> "PHOTO"
@@ -241,7 +245,7 @@ object Library {
 }
 
 /** Downloads the video and remuxes its audio track losslessly to Download/ReelGrab without re-encoding. */
-fun saveAudio(c: Context, url: String, name: String, progress: (Int) -> Unit) {
+fun saveAudio(c: Context, url: String, name: String, cancel: java.util.concurrent.atomic.AtomicBoolean, progress: (Int) -> Unit) {
     val stamp = System.currentTimeMillis()
     val video = File(c.cacheDir, "tmp_$stamp.mp4")
     val audio = File(c.cacheDir, "tmp_$stamp.m4a")
@@ -256,6 +260,7 @@ fun saveAudio(c: Context, url: String, name: String, progress: (Int) -> Unit) {
                 var done = 0L
                 var last = 0
                 while (true) {
+                    if (cancel.get()) throw InterruptedException("Cancelled")
                     val n = input.read(bytes)
                     if (n < 0) break
                     out.write(bytes, 0, n)
@@ -268,6 +273,7 @@ fun saveAudio(c: Context, url: String, name: String, progress: (Int) -> Unit) {
                 }
             }
         }
+        if (cancel.get()) throw InterruptedException("Cancelled")
         progress(92)
         val source = MediaExtractor()
         try {

@@ -59,7 +59,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.concurrent.thread
 import kotlin.math.abs
 
-class Item(
+data class Item(
     val id: Long,
     val name: String,
     val size: Long,
@@ -80,15 +80,12 @@ private fun mime(name: String) = when {
 }
 
 private fun displayTitle(name: String): String {
-    if (name.startsWith("ReelGrab_")) {
-        val body = name.removePrefix("ReelGrab_").substringBeforeLast('.')
-        val parts = body.split('_')
-        if (parts.size >= 2 && parts[0].isNotBlank()) {
-            val tag = parts.drop(2).joinToString(" · ").takeIf { it.isNotBlank() }
-            return if (tag != null) "@${parts[0]} · $tag" else "@${parts[0]}"
-        }
-    }
-    return name.substringBeforeLast('.')
+    if (!name.startsWith("ReelGrab_")) return name.substringBeforeLast('.')
+    val body = name.removePrefix("ReelGrab_").substringBeforeLast('.')
+    val m = Regex("""^(.+)_([\w-]{11})(?:_(.*))?$""").find(body)
+    val user = m?.groupValues?.get(1) ?: body.substringBeforeLast('_')
+    val tag = m?.groupValues?.get(3).orEmpty().replace("_", " · ")
+    return if (tag.isEmpty()) "@$user" else "@$user · $tag"
 }
 
 class MainActivity : Activity() {
@@ -153,6 +150,7 @@ class MainActivity : Activity() {
     private var receiverRegistered = false
     private var lastPasteIsClear = false
     private var animateListBatch = true
+    private var listLoaded = false
 
     // Default download quality is strictly Best / Original (zero re-encoding)
     private var downloadConfig = CompressConfig(preset = QualityPreset.ORIGINAL)
@@ -188,6 +186,7 @@ class MainActivity : Activity() {
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
+        Palette.init(this)
         manager = getSystemService(DOWNLOAD_SERVICE) as? DownloadManager
         watching = state?.getLong("watching", -1L) ?: -1L
         activeFilter = state?.getString("filter") ?: "all"
@@ -229,6 +228,7 @@ class MainActivity : Activity() {
             }
         }
         contentRoot.addView(devCredit, LinearLayout.LayoutParams(-2, -2))
+        Analytics.attach(this, contentRoot)
 
         // URL Input Card (pure white elevated card, hairline outline, generous height)
         input = EditText(this).apply {
@@ -895,7 +895,7 @@ class MainActivity : Activity() {
             setTextColor(Palette.ON_SURFACE)
             setHintTextColor(Palette.ON_SURFACE_VARIANT)
             textSize = 14f
-            background = SurfaceKit.roundRect(this@MainActivity, Color.WHITE, 12, Palette.OUTLINE_VARIANT)
+            background = SurfaceKit.roundRect(this@MainActivity, Palette.SURFACE_LOWEST, 12, Palette.OUTLINE_VARIANT)
             setPadding(dp(12), dp(9), dp(12), dp(9))
         }
         targetBox.addView(text("Quick platform targets", 12f, Palette.ON_SURFACE_VARIANT).apply {
@@ -1016,7 +1016,7 @@ class MainActivity : Activity() {
             setTextColor(Palette.ON_SURFACE)
             setHintTextColor(Palette.ON_SURFACE_VARIANT)
             textSize = 14f
-            background = SurfaceKit.roundRect(this@MainActivity, Color.WHITE, 12, Palette.OUTLINE_VARIANT)
+            background = SurfaceKit.roundRect(this@MainActivity, Palette.SURFACE_LOWEST, 12, Palette.OUTLINE_VARIANT)
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
 
@@ -1030,7 +1030,7 @@ class MainActivity : Activity() {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             setTextColor(Palette.ON_SURFACE)
             textSize = 14f
-            background = SurfaceKit.roundRect(this@MainActivity, Color.WHITE, 12, Palette.OUTLINE_VARIANT)
+            background = SurfaceKit.roundRect(this@MainActivity, Palette.SURFACE_LOWEST, 12, Palette.OUTLINE_VARIANT)
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
         val endInput = EditText(this).apply {
@@ -1039,7 +1039,7 @@ class MainActivity : Activity() {
             inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
             setTextColor(Palette.ON_SURFACE)
             textSize = 14f
-            background = SurfaceKit.roundRect(this@MainActivity, Color.WHITE, 12, Palette.OUTLINE_VARIANT)
+            background = SurfaceKit.roundRect(this@MainActivity, Palette.SURFACE_LOWEST, 12, Palette.OUTLINE_VARIANT)
             setPadding(dp(12), dp(10), dp(12), dp(10))
         }
         trimRow.addView(startInput, LinearLayout.LayoutParams(0, -2, 1f).apply { rightMargin = dp(8) })
@@ -1406,7 +1406,7 @@ class MainActivity : Activity() {
         render()
         thread(name = "ReelGrab-Audio") {
             val err = try {
-                saveAudio(applicationContext, url, name) { p ->
+                saveAudio(applicationContext, url, name, cancel) { p ->
                     ui.post {
                         jobPercent = p
                         ObjectAnimator.ofInt(fill, "level", p * 100).setDuration(180).start()
@@ -1424,7 +1424,7 @@ class MainActivity : Activity() {
                     refresh()
                     celebrate("Lossless audio saved ✓")
                 } else {
-                    setBanner("Audio extraction failed: $err")
+                    if (cancel.get()) setBanner("Cancelled.", isError = false) else setBanner("Audio extraction failed: $err")
                     render()
                 }
             }
@@ -1443,7 +1443,7 @@ class MainActivity : Activity() {
         val activeJob = jobStage != null
         val busy = activeDm || activeJob
         button.background = if (busy) filling else solidPrimary
-        button.setTextColor(if (busy) Palette.ON_PRIMARY_CONTAINER else Color.WHITE)
+        button.setTextColor(if (busy) Palette.ON_PRIMARY_CONTAINER else Palette.ON_PRIMARY)
         button.text = when {
             activeJob -> "$jobStage $jobPercent% · Cancel"
             activeDm -> if (waiting) "Waiting for network · Cancel" else "Downloading $percent% · Cancel"
@@ -1464,7 +1464,7 @@ class MainActivity : Activity() {
         celebrating = true
         button.apply {
             background = solidSuccess
-            setTextColor(Color.WHITE)
+            setTextColor(Palette.SURFACE)
             text = label
             alpha = 1f
             isEnabled = false
@@ -1548,6 +1548,8 @@ class MainActivity : Activity() {
             }
         }
         done.sortByDescending { it.time }
+        val changed = !listLoaded || allItems != done
+        listLoaded = true
         allItems.clear()
         allItems.addAll(done)
 
@@ -1558,7 +1560,7 @@ class MainActivity : Activity() {
             "${allItems.size} saved · ${Formatter.formatShortFileSize(this, totalBytes)}"
         }
 
-        applyFilters()
+        if (changed) applyFilters()
         if (finished) celebrate() else render()
     }
 
