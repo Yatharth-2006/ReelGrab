@@ -76,3 +76,6 @@ Built by [Yatharth-2006](https://github.com/Yatharth-2006).
 
 ## Privacy
 The usage counter is optional and asks first (`Allow` / `No thanks`), with an on/off switch on the main screen. If you allow it, opening ReelGrab sends a random ID, app version, Android version, and an open count so I can count installs, active users, and app opens. No time tracking, no login, no links, no usernames, and no clipboard text. Usage totals stay private. The host's request logs record IP addresses.
+
+## License
+MIT. See [`LICENSE`](LICENSE).
